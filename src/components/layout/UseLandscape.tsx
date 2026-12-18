@@ -12,6 +12,12 @@ const UseLandscape = () => {
     const [isMobile, setIsMobile] = useState(false);
     const [showOverlay, setShowOverlay] = useState(false);
     
+    const [inTour, setInTour] = useState(false);
+    useEffect(() => {
+        const toggle = (ev:Event) => setInTour((ev as CustomEvent<boolean>).detail);
+        window.addEventListener('iv-sheet',toggle);
+        return () => window.removeEventListener('iv-sheet',toggle);
+    }, []);
     const setForcedLandscape = useStore(state => state.setForcedLandscape);
 
     useEffect(() => {
@@ -41,7 +47,7 @@ const UseLandscape = () => {
 
     useEffect(() => {
         // Exclude dashboard, login, and ubicacion routes from global overlay
-        if (pathname?.startsWith('/dashboard') || pathname?.startsWith('/login') || pathname?.startsWith('/ubicacion')) {
+        if (inTour || pathname?.startsWith('/dashboard') || pathname?.startsWith('/login') || pathname?.startsWith('/ubicacion') || pathname?.startsWith('/recorridos') || pathname?.startsWith('/panorama')) {
             setShowOverlay(false);
             setForcedLandscape(false);
             return;
@@ -72,7 +78,7 @@ const UseLandscape = () => {
             setShowOverlay(false);
             setForcedLandscape(false);
         }
-    }, [isMobile, isPortrait, setForcedLandscape, pathname]);
+    }, [isMobile, isPortrait, setForcedLandscape, pathname, inTour]);
 
     if (!showOverlay) return null;
 

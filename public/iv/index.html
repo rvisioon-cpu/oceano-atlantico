@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <link rel="modulepreload" href="/iv/app.js" />
+    <link rel="modulepreload" href="/iv/core/model.js" />
+    <link rel="modulepreload" href="/iv/adapters/catalog.js" />
+    <link rel="preload" as="fetch" crossorigin href="/iv/showrooms/atlantico/project.json" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/iv/themes/marca.woff2" />
+    <link rel="modulepreload" href="/iv/core/catalog.js" />
+    <link rel="modulepreload" href="/iv/adapters/metrics.js" />
+    <title>Océano Atlántico · Recorridos</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/iv/style.css" />
+    <link rel="stylesheet" href="/iv/adapters/experience.css" />
+  <link rel="stylesheet" href="/iv/atlantico.css" /></head>
+  <body class="starting">
+    <main
+      id="stage"
+      tabindex="0"
+      aria-label="Panorama 360. Arrastra para girar o usa las flechas del teclado."
+    >
+      <canvas id="view"></canvas>
+      <div id="spots"></div>
+    </main>
+    <header>
+      <button id="brand" aria-label="Cambiar de recorrido">
+        <span id="symbol"></span><span id="project"></span><span>⌄</span>
+      </button>
+      <div id="tools">
+        <button
+          id="hide"
+          title="Vista limpia"
+          aria-label="Ocultar controles"
+        ></button>
+        <button id="audio" aria-label="Activar sonido"></button>
+        <button id="screen" aria-label="Pantalla completa"></button>
+        <button id="vr" aria-label="Entrar en VR">VR</button>
+      </div>
+    </header>
+    <button id="reveal" hidden aria-label="Mostrar controles"></button>
+    <button id="collapse" hidden aria-label="Reducir plano"></button>
+    <button id="mini" aria-label="Ampliar plano" hidden></button>
+    <footer>
+      <div id="place">
+        <div id="section"></div>
+        <h1 id="title"></h1>
+      </div>
+      <nav>
+        <button id="return" hidden>Salir</button>
+        <button id="floors" hidden>Pisos</button
+        ><button id="map" hidden>Plano</button
+        ><button id="compare" hidden>Ver entregable</button
+        ><button id="paths">Explorar</button>
+      </nav>
+    </footer>
+    <div id="boot" aria-hidden="true"><span></span><progress></progress></div>
+    <button id="retry" hidden>Reintentar</button>
+    <div id="status" role="status">Cargando recorrido…</div>
+    <dialog id="directory" aria-label="Recorridos"></dialog>
+    <dialog id="sheet">
+      <div class="heading">
+        <h2></h2>
+        <button id="close" aria-label="Cerrar">×</button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <script type="module" src="/iv/app.js"></script>
+  </body>
+</html>

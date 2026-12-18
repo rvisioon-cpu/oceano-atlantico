@@ -8,6 +8,7 @@ import Sidebar from '@/components/layout/Sidebar';
 import RequestInfoModal from '@/components/modals/RequestInfoModal';
 import config from '@/config/config';
 import InlineGallery from '@/components/gallery/InlineGallery';
+import ImmersiveVisioon from '@/components/360/ImmersiveVisioon';
 import TourHeader from '@/components/UI/TourHeader';
 import { preloadImages, preloadVideo } from '@/utils/preload';
 import FullScreenToggle from '@/components/UI/FullScreenToggle';
@@ -218,6 +219,7 @@ const UnitPage = () => {
 
         // Overlay toggling (Gallery / Tour)
         if (['gallery', 'tour'].includes(newMode)) {
+            if (newMode === 'tour') setShowDetails(false);
             setViewMode(newMode as any);
             return;
         }
@@ -351,6 +353,8 @@ const UnitPage = () => {
         }
 
         if (viewMode === 'tour' && unit?.tourUrl) {
+            const id = unit.tourUrl.match(/^https:\/\/oceanoatlantico\.rmpromotorainmobiliaria\.com\/recorridos\/([1-6]0[12])(?:[?#]|$)/)?.[1];
+            if (id) return <ImmersiveVisioon unit={id} onBack={() => handleViewChange('furnished')} />;
             return (
                 <div className="w-full h-full bg-black">
                     <KuulaOpening key={unitId} id={unitId} source="unit" />

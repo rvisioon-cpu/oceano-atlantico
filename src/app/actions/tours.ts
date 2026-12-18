@@ -22,6 +22,7 @@ export async function getToursAdmin() {
       isActive: tours.isActive,
       order: tours.order,
       createdAt: tours.createdAt,
+      updatedAt: tours.updatedAt,
       unitIdentifier: units.identifier,
       floorName: floors.name,
     })

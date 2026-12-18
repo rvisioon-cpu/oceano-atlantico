@@ -2,6 +2,7 @@ const ASSET_BASE_URL = process.env.NEXT_PUBLIC_R2_PUBLIC_URL || '';
 
 export const getAssetUrl = (path: string): string => {
   if (!path) return '';
+  if (/^\/?iv\//.test(path)) return '/' + path.replace(/^\//, '');
   // Rutas del proxy same-origin (dev) y data URIs se sirven tal cual
   if (path.startsWith('/api/') || path.startsWith('data:') || path.startsWith('blob:')) return path;
   

@@ -1,0 +1,129 @@
+{
+  "layout": "panoramic",
+  "headline": "Océano Atlántico",
+  "title": "Otros espacios",
+  "items": [
+    {
+      "title": "Edificio",
+      "tours": [
+        "edificio"
+      ],
+      "image": "portadas/edificio.webp",
+      "portrait": "portadas/vertical.webp",
+      "detail": "Fachada, lobby y sótanos",
+      "focus": [
+        54,
+        52
+      ],
+      "portraitFocus": [
+        55,
+        51
+      ]
+    },
+    {
+      "title": "Flats con patio",
+      "detail": "Piso 1",
+      "tours": [
+        "101",
+        "102"
+      ],
+      "image": "portadas/102.webp",
+      "focus": [
+        48,
+        53
+      ]
+    },
+    {
+      "title": "Flats con balcón",
+      "detail": "Pisos 2 al 4",
+      "tours": [
+        "201",
+        "202",
+        "301",
+        "302",
+        "401",
+        "402"
+      ],
+      "image": "portadas/201.webp",
+      "focus": [
+        48,
+        55
+      ]
+    },
+    {
+      "title": "Dúplex",
+      "detail": "Piso 5 y terraza",
+      "tours": [
+        "501",
+        "502"
+      ],
+      "image": "portadas/501.webp",
+      "focus": [
+        57,
+        54
+      ]
+    }
+  ],
+  "units": {
+    "101": {
+      "area": 108.42,
+      "bed": 2,
+      "bath": 2.5,
+      "floor": 1
+    },
+    "102": {
+      "area": 80.11,
+      "bed": 1,
+      "bath": 1.5,
+      "floor": 1
+    },
+    "201": {
+      "area": 122.82,
+      "bed": 2,
+      "bath": 2.5,
+      "floor": 2
+    },
+    "202": {
+      "area": 134.03,
+      "bed": 2,
+      "bath": 2.5,
+      "floor": 2
+    },
+    "301": {
+      "area": 122.82,
+      "bed": 2,
+      "bath": 2.5,
+      "floor": 3
+    },
+    "302": {
+      "area": 134.03,
+      "bed": 2,
+      "bath": 2.5,
+      "floor": 3
+    },
+    "401": {
+      "area": 122.82,
+      "bed": 2,
+      "bath": 2.5,
+      "floor": 4
+    },
+    "402": {
+      "area": 134.03,
+      "bed": 2,
+      "bath": 2.5,
+      "floor": 4
+    },
+    "501": {
+      "area": 250.95,
+      "bed": 3,
+      "bath": 2,
+      "floor": 5
+    },
+    "502": {
+      "area": 267.89,
+      "bed": 2,
+      "bath": 2,
+      "floor": 5
+    }
+  }
+}

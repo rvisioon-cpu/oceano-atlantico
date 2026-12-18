@@ -8,7 +8,7 @@ export default function ForcedLandscapeWrapper({ children }: { children: React.R
   const pathname = usePathname();
 
   // Exclude dashboard, login, and ubicacion routes from rotation
-  const isExcluded = pathname?.startsWith('/dashboard') || pathname?.startsWith('/login') || pathname?.startsWith('/ubicacion');
+  const isExcluded = pathname?.startsWith('/dashboard') || pathname?.startsWith('/login') || pathname?.startsWith('/ubicacion') || pathname?.startsWith('/recorridos') || pathname?.startsWith('/panorama');
 
   const shouldForceLandscape = isForcedLandscape && !isExcluded;
 
