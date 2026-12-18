@@ -18,7 +18,7 @@ export async function ivRoute(request, env, ctx, release) {
   }
   const active = url.hostname === 'oceanoatlantico.rmpromotorainmobiliaria.com'
   const status = path === '/iv/estado.json'
-  if (active && request.method === 'GET' && (!activated || status)) {
+  if (active && request.method === 'GET' && (status || (!activated && !path.includes('.')))) {
     const sync = activate(env,release).then(result=>{
       activated = true
       return result

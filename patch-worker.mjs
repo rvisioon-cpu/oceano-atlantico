@@ -10,7 +10,9 @@ import { readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 
 import { bundle } from './scripts/iv-release.mjs';
+import { prepareStart } from './scripts/iv-start.mjs';
 const release = bundle();
+prepareStart(join('.open-next','assets','iv'));
 const handler = readFileSync('scripts/iv-worker.mjs','utf8').replaceAll('export async function','async function');
 const workerPath = join('.open-next', 'assets', '_worker.js');
 const original = readFileSync(workerPath, 'utf-8');

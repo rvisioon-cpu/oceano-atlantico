@@ -218,6 +218,7 @@ const UnitPage = () => {
 
         // Overlay toggling (Gallery / Tour)
         if (['gallery', 'tour'].includes(newMode)) {
+            if (newMode === 'tour') setShowDetails(false);
             setViewMode(newMode as any);
             return;
         }
