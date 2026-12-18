@@ -248,6 +248,8 @@ export default function ToursDashboard({ initialTours, units, media, currentUser
                 thumbnailUrl: updated.thumbnailUrl,
                 type: updated.type as "building" | "unit",
                 targetUrl: updated.targetUrl,
+                version: updated.targetUrl.split(/[?&]iv=([^&#]+)/)[1] || null,
+                updatedAt: updated.updatedAt?.toISOString() || null,
                 unitId: updated.unitId || "",
                 order: updated.order,
                 unitIdentifier: matchedUnit ? matchedUnit.identifier : null,
@@ -273,6 +275,8 @@ export default function ToursDashboard({ initialTours, units, media, currentUser
             thumbnailUrl: created.thumbnailUrl,
             type: created.type as "building" | "unit",
             targetUrl: created.targetUrl,
+            version: created.targetUrl.split(/[?&]iv=([^&#]+)/)[1] || null,
+            updatedAt: created.updatedAt?.toISOString() || null,
             unitId: created.unitId || "",
             isActive: created.isActive,
             order: created.order,
@@ -302,8 +306,8 @@ export default function ToursDashboard({ initialTours, units, media, currentUser
 
   const handleToggleActive = async (id: string, currentStatus: boolean) => {
     try {
-      await toggleTourActive(id, !currentStatus);
-      setToursList(prev => prev.map(t => t.id === id ? { ...t, isActive: !currentStatus } : t));
+      const saved = await toggleTourActive(id, !currentStatus);
+      setToursList(prev => prev.map(t => t.id === id ? { ...t, isActive: saved.isActive, updatedAt: saved.updatedAt?.toISOString() || null } : t));
     } catch (err: any) {
       showNotification("error", "Error al cambiar estado: " + err.message);
     }
@@ -442,11 +446,25 @@ export default function ToursDashboard({ initialTours, units, media, currentUser
                     {tour.subtitle || "Recorrido virtual 3D interactivo."}
                   </p>
 
-                  <div className="text-[11px] font-mono text-gray-400 truncate w-full mt-2 flex items-center gap-1">
-                    <ExternalLink className="w-3 h-3 shrink-0" />
-                    {tour.version && <p className="text-xs text-slate-600">Immersive Visioon {tour.version} · {tour.updatedAt && new Date(tour.updatedAt).toLocaleString('es-PE',{timeZone:'America/Lima'})}</p>}
-                    <a href={tour.targetUrl} target="_blank" rel="noreferrer" className="hover:text-brand-orange underline truncate">
-                      {tour.targetUrl}
+                  <div className="mt-2 flex flex-col gap-1 min-w-0">
+                    {tour.version && (
+                      <p className="text-xs text-slate-600">
+                        Immersive Visioon {tour.version}
+                        {tour.updatedAt && (
+                          <time className="block mt-1" dateTime={tour.updatedAt}>
+                            Actualizado el {new Date(tour.updatedAt).toLocaleString('es-PE', {
+                              timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short'
+                            })}
+                          </time>
+                        )}
+                      </p>
+                    )}
+                    <a href={tour.targetUrl} target="_blank" rel="noreferrer"
+                      title={tour.targetUrl} aria-label={'Abrir recorrido · ' + tour.title}
+                      className="inline-flex items-center gap-2 text-sm font-semibold text-sky-800 hover:underline"
+                      style={{minHeight:44,alignSelf:'flex-start'}}>
+                      <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      Abrir recorrido
                     </a>
                   </div>
 

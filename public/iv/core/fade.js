@@ -209,7 +209,12 @@ export function panoramaTransition(center, dispose, reducedMotion, softness) {
       onDone()
     }
   }
-  return { begin, finish, update }
+  function showPreview() {
+    waiting = false
+    veil.visible = false
+    uniforms.cover.value = uniforms.edge.value = uniforms.glow.value = 0
+  }
+  return { begin, finish, update, showPreview }
 }
 export function applyGrade(mesh, softness, pano=false) {
   const mat = mesh.material

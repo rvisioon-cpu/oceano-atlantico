@@ -80,68 +80,27 @@ export function bolt(c, x, y, r) {
 export function keycap(c, x, y, r, code, t, lit = false, focus = false) {
   c.save()
   c.translate(x, y)
-  c.scale(r / 40, r / 40)
-  const diag = (...colors) =>
-    gradient(c.createLinearGradient(-20, -33, 20, 33), ...colors)
-  c.shadowColor = '#13090094'
-  c.shadowBlur = 6
-  c.shadowOffsetY = 4
-  disk(c, 0, 0, 40, '#201a15')
+  c.scale(r/40, r/40)
+  const edge = gradient(c.createLinearGradient(-32,-34,32,34),
+    '#e4f5fb', '#89a6b5', '#4f7489', '#b4cedb', '#6591a6')
+  c.shadowColor = lit ? '#5edbf788' : '#00162880'
+  c.shadowBlur = lit ? 17 : 8
+  c.shadowOffsetY = lit ? 0 : 3
+  disk(c,0,0,40,lit || focus ? t.accent : edge)
   c.shadowColor = 'transparent'
-  disk(
-    c,
-    0,
-    0,
-    39.3,
-    diag('#4d4033', '#fcf4e2', '#594334', '#ffebbd', '#b3a48b'),
-  )
-  disk(c, 0, 0, 37.6, '#100f0e')
-  if (lit || focus) {
-    c.shadowColor = t.accent
-    c.shadowOffsetY = 0
-    c.shadowBlur = lit ? 15 : 8
-  }
-  disk(c, 0, 0, 35.8, lit || focus ? t.accent : '#5f5750')
-  c.shadowBlur = 0
-  disk(c, 0, 0, lit ? 32.7 : 34, '#171511')
-  disk(c, 0, 0, 32, diag('#fffcf2', '#776555', '#3d342d', '#b5a791', '#f5e3c7'))
-  const rings = [
-    '#25231f',
-    '#494744',
-    '#353331',
-    '#22211e',
-    '#403e39',
-    '#272623',
-    '#1b1917',
-    '#35322e',
-    '#56534c',
-    '#252320',
-    '#191917',
-    '#302e2a',
-    '#25231f',
-  ]
-  disk(
-    c,
-    0,
-    0,
-    30.6,
-    gradient(
-      c.createConicGradient?.(-0.6, 0, 0) ||
-        c.createLinearGradient(-32, 0, 32, 0),
-      ...rings,
-    ),
-  )
-  c.clip()
-  if (lit || focus) {
-    c.fillStyle = t.accent + (lit ? '26' : '0f')
-    c.fillRect(-32, -32, 64, 64)
-  }
-  type(c, code, 0, 1.7, '500 27px system-ui', '#000b', 53)
-  type(c, code, 0, 0.2, '500 27px system-ui', lit ? t.accent : t.paper, 53)
+  disk(c,0,0,38,'#032339')
+  const face = gradient(c.createLinearGradient(0,-36,0,36),
+    ...(lit ? ['#d0faff', t.accent, '#70c2d5'] :
+      focus ? ['#356981','#174961','#13445b'] : ['#255068','#12394f','#0c2b40']))
+  disk(c,0,0,35.8,face)
+  type(c,code,0,0,'600 30px system-ui',lit ? t.ink : t.paper,58)
   c.restore()
 }
+
 export function floorCells(floors) {
   // Conservar el orden de recorrido del teclado. Las cotas altas ocupan las filas superiores.
+  if (floors.length === 7 && floors[1].code === 'S1')
+    return floors.map((f,i)=>({f,col:i<4 ? (i%2)+0.5 : i-4,row:i<2 ? 2 : i<4 ? 1 : 0}))
   const rows = Math.ceil(floors.length / 3),
     bottom = floors.length - 3 * (rows - 1)
   return floors.map((f, i) => ({
@@ -180,116 +139,66 @@ export function liftBrand(c, t, x, y, w, h, ink) {
       0.5,
     )
 }
-export function panelArt(p, t, scene, inCabin = false) {
-  const cells = floorCells(p.floors),
-    W = 372,
-    H = 226 + Math.ceil(cells.length / 3) * 98
-  const active = p.floors.find((f) => [f.hall, f.landing].includes(scene.id))
-  const c = surface(W, H, inCabin ? 2 : 3),
-    dark = t.cabin?.panel === 'brand'
-  const ink = dark ? t.paper : '#31291f'
-  const trim = horizontal(
-    c,
-    W,
-    '#372e26',
-    '#fff1db',
-    t.metal,
-    '#fffbed',
-    '#564942',
-    '#fff9eb',
-    t.metal,
-  )
-  box(c, 1, 1, W - 2, H - 2, 20, '#120e0c')
-  box(c, 3, 3, W - 6, H - 6, 18, trim)
-  box(c, 6, 6, W - 12, H - 12, 16, '#1a1513')
+export function panelArt(p, t, scene, inCabin = false, wide = false) {
+  const cells = floorCells(p.floors)
+  const rows = 1 + Math.max(...cells.map(cell=>cell.row))
+  const W = wide ? 536 : 372
+  const H = wide ? 24 + rows*92 : 224 + rows*102
+  const active = p.floors.find(f=>[f.hall,f.landing,f.access].includes(scene.id))
+  const c = surface(W,H,inCabin ? 2 : 3)
+  const trim = gradient(c.createLinearGradient(0,0,W,H),'#c7e4ee','#5a8096','#25526d','#bcdae5')
+  box(c,1,1,W-2,H-2,25,trim)
+  box(c,3,3,W-6,H-6,23,vertical(c,H,'#113f56',t.panel,'#05273d'))
   c.save()
-  box(
-    c,
-    8,
-    8,
-    W - 16,
-    H - 16,
-    14,
-    dark
-      ? t.panel
-      : horizontal(
-          c,
-          W,
-          '#9f8a76',
-          '#e5d6c2',
-          '#fff5e3',
-          '#d6c2a8',
-          '#f2e6d3',
-          '#a48d75',
-        ),
-    '#ffffff70',
-  )
+  box(c,6,6,W-12,H-12,20,'transparent','#ffffff20')
   c.clip()
-  c.fillStyle = vertical(c, H, '#ffffff20', '#ffffff00', '#07070624')
-  c.fillRect(0, 0, W, H)
-  grain(c, W, H, dark ? 0.04 : 0.07)
+  grain(c,W,H,0.012)
   c.restore()
-  for (const x of [28, W - 29]) bolt(c, x, H - 26, 4)
-  for (const x of [61, 223]) box(c, x, H - 27, 88, 1, 0, ink + '66')
-  type(c, t.symbol, 186, H - 26, '600 13px ' + t.font, ink, 51, 2)
+  const cx = wide ? 106 : W/2
+  const left = wide ? 18 : 24
+  const top = wide ? 115 : 88
+  const width = 2*(cx-left)
+  const height = wide ? 104 : 76
+  box(c,left,top,width,height,16,vertical(c,H,'#051d30','#062638'),'#9fdbec40')
+  if (wide) box(c,211,25,1,H-50,0,'#aedeee32')
+  else box(c,left+80,top+17,1,42,0,'#aedeee45')
+  type(c,inCabin ? 'OTRA PARADA' : 'ELIGE UN PISO',cx,wide ? 252 : 188,
+    '600 12px system-ui',t.accent,155,1.8)
+  if (!wide) for(const x of [31,266]) box(c,x,188,75,1,0,'#b4dbe94d')
   for (const cell of cells) {
-    Object.assign(cell, {
-      x: 82 + cell.col * 104,
-      y: 219 + cell.row * 98,
-      caption: floorCaption(p, cell.f),
-    })
+    cell.x = (wide ? 274 : 80) + cell.col * (wide ? 102 : 106)
+    cell.y = (wide ? 49 : 247) + cell.row * (wide ? 92 : 102)
+    cell.caption = floorCaption(p,cell.f)
   }
-  // El fondo metálico se conserva. Solo los cambios de selección redibujan el panel.
-  const base = surface(W, H, inCabin ? 2 : 3)
-  base.drawImage(c.canvas, 0, 0, W, H)
-  const panel = { canvas: c.canvas, W, H, cells, paint }
+  const base = surface(W,H,inCabin ? 2 : 3)
+  base.drawImage(c.canvas,0,0,W,H)
+  const panel = {canvas:c.canvas,W,H,cells,paint}
   function paint(destination = null, queued = null, focus = null) {
     const target = queued || destination || focus || active
-    const status = queued
-      ? 'SIGUIENTE PARADA'
-      : destination
-        ? 'DESTINO'
-        : focus
-          ? 'IR A'
-          : active
-            ? 'PISO ACTUAL'
-            : 'ACCESO DIRECTO'
-    const caption = target ? floorCaption(p, target) : scene.name
-    Object.assign(panel, { status, caption, code: target?.code })
-    c.drawImage(base.canvas, 0, 0, W, H)
-    liftBrand(c, t, 186, 40, 230, 50, ink)
-    box(c, 24, 68, 324, 80, 10, trim)
-    box(
-      c,
-      26,
-      70,
-      320,
-      76,
-      9,
-      vertical(c, H, '#17191d', t.panel, '#08090b'),
-      '#070709',
-      2,
-    )
-    box(c, 110, 84, 1, 48, 0, '#ffffff50')
-    type(c, target?.code || '↕', 68, 108, '500 37px system-ui', t.accent, 66)
-    type(c, status, 128, 94, '650 12px system-ui', t.accent, 202, 1.25, 'left')
-    type(c, caption, 128, 119, '500 19px system-ui', t.paper, 202, 0, 'left')
-    type(
-      c,
-      inCabin ? 'OTRA PARADA' : 'SELECCIONA UN PISO',
-      186,
-      168,
-      '650 11px system-ui',
-      ink,
-      194,
-      1.5,
-    )
-    for (const x of [30, 287]) box(c, x, 168, 55, 1, 0, ink + '70')
-    for (const { f, x, y, caption } of cells) {
-      const lit = destination ? f === destination || f === queued : f === active
-      keycap(c, x, y, 34, f.code, t, lit, f === focus)
-      if (f === queued) disk(c, x + 34, y - 28, 4.5, t.accent)
-      type(c, caption, x, y + 46, '600 13px system-ui', ink, 96)
+    const status = queued ? 'SIGUIENTE PARADA' : destination ? 'DESTINO'
+      : focus ? 'IR A' : active ? 'PISO ACTUAL' : 'ACCESO DIRECTO'
+    const caption = target ? floorCaption(p,target) : scene.name
+    Object.assign(panel,{status,caption,code:target?.code})
+    c.drawImage(base.canvas,0,0,W,H)
+    // El isotipo tiene margen propio, separado del indicador y del botón de cierre.
+    if (t.liftLogo?.naturalWidth) {
+      if (wide) liftBrand(c,t,cx,51,40,40,t.paper)
+      else liftBrand(c,t,50,45,40,40,t.paper)
+    }
+    if (!wide) {
+      type(c,'RESIDENCIAL',84,33,'500 10px system-ui',t.accent,192,1.7,'left')
+      type(c,t.brand,84,55,'600 18px '+t.font,t.paper,210,0,'left')
+    } else type(c,t.brand,cx,91,'600 16px '+t.font,t.paper,172)
+    const labelX = wide ? cx : left+102, align = wide ? 'center' : 'left'
+    type(c,target?.code || '↕',wide ? cx : left+40,top+(wide ? 49 : 38),
+      '500 34px system-ui',t.accent,68)
+    type(c,status,labelX,top+(wide ? 17 : 25),'600 11px system-ui',t.accent,wide ? 162 : 205,1.2,align)
+    type(c,caption,labelX,top+(wide ? 82 : 50),'500 18px system-ui',t.paper,wide ? 158 : 205,0,align)
+    for (const {f,x,y,caption} of cells) {
+      const lit = destination ? f===destination || f===queued : f===active
+      keycap(c,x,y,wide ? 30 : 34,f.code,t,lit,f===focus)
+      if (f===queued) disk(c,x+34,y-28,4,t.accent)
+      type(c,caption,x,y+(wide ? 41 : 49),'500 14px system-ui',lit?t.accent:t.paper,96)
     }
   }
   paint()

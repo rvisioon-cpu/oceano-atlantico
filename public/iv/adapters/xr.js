@@ -115,7 +115,7 @@ export function xr(e, $) {
             ? model.p.floors.map((f) => ({
                 ...f,
                 id: f.hall,
-                active: [f.hall, f.landing].includes(scene.id),
+                active: [f.hall, f.landing, f.access].includes(scene.id),
                 caption: floorCaption(model.p, f),
               }))
             : null,
@@ -172,11 +172,10 @@ export function xr(e, $) {
             horizontal(
               g,
               640,
-              '#181714',
+              '#04263d',
               theme.panel,
-              theme.metal,
+              '#165369',
               theme.panel,
-              '#181714',
             ),
             theme.paper,
             6,
@@ -187,7 +186,7 @@ export function xr(e, $) {
             a.door.plate,
             320,
             101,
-            '500 118px ' + theme.font,
+            '600 128px ' + theme.font,
             theme.paper,
             560,
           )
@@ -228,7 +227,7 @@ export function xr(e, $) {
           }
           g.stroke()
         }
-        const w = plate ? Math.max(0.48, a.door.span * 3.6) : wide ? 0.75 : 0.31
+        const w = plate ? Math.min(1.2, Math.max(0.72, a.door.span * 4.85)) : wide ? 0.75 : 0.31
         const mesh = canvasMesh(T, c, w, (w * c.height) / c.width)
         mesh.position.copy(vector(a.at, 2.4))
         mesh.lookAt(0, 0, 0)

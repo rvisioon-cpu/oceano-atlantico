@@ -26,8 +26,6 @@ export function web(e, list, $) {
       : document.documentElement.requestFullscreen()
   const glyph = {
     lift: 'M3 21h18M5 21V7h14v14M12 7v14M8 4l2-2 2 2m2-2 2 2 2-2',
-    map: 'M3 4h18v16H3zM10 4v9H3m7 7v-3m4-7h7m-5 0v5',
-    explore: 'M3 5h6v6H3zM15 5h6v6h-6zM3 15h6v5H3zM15 15h6v5h-6z',
     arrow: 'M4 15l8-8 8 8',
     exit: 'M10 4H4v16h6M8 12h13l-4-4m4 4-4 4',
     vr: 'M5 5h14l3 4v8l-2 2h-5l-3-4-3 4H4l-2-2V9zM7 12h1m8 0h1',
@@ -57,20 +55,8 @@ export function web(e, list, $) {
   $('hide').onclick = () => clean(true)
   $('reveal').onclick = () => clean(false)
   $('floors').innerHTML = icon(glyph.lift) + 'Pisos'
-  $('map').innerHTML = icon(glyph.map) + 'Plano'
-  $('paths').innerHTML = icon(glyph.explore) + 'Explorar'
   $('vr').innerHTML = icon(glyph.vr) + 'VR'
   $('return').innerHTML = icon(glyph.exit) + 'Salir'
-  $('collapse').innerHTML = icon('M5 12h14')
-  document.body.classList.toggle(
-    'folded',
-    sessionStorage.getItem('rv360:' + p.id + ':folded') === '1',
-  )
-  $('collapse').onclick = () => {
-    document.body.classList.add('folded')
-    sessionStorage.setItem('rv360:' + p.id + ':folded', '1')
-    $('collapse').hidden = true
-  }
   const el = (tag, parent, text) => {
     const node = document.createElement(tag)
     parent.append(node)
@@ -88,7 +74,7 @@ export function web(e, list, $) {
   }
   function popup(title) {
     sheet.removeAttribute('aria-label')
-    sheet.classList.remove('lift-panel', 'map-panel', 'paths-panel')
+    sheet.classList.remove('lift-panel', 'map-panel')
     sheet.querySelector('h2').textContent = title
     content.replaceChildren()
     if (!sheet.open) sheet.showModal()
@@ -105,7 +91,6 @@ export function web(e, list, $) {
     )
       sheet.close()
   }
-  $('paths').disabled = true
   $('brand').onclick = () => {
     if (e.scene && !e.busy && !e.xr) e.directory(e.scene.tour)
   }
@@ -120,13 +105,21 @@ export function web(e, list, $) {
       node.addEventListener(k, off)
     return node
   }
+  const compactLift = matchMedia('(max-height: 540px) and (orientation: landscape)')
+  let direct = true
+  compactLift.addEventListener('change', () => {
+    if (!sheet.open || !sheet.classList.contains('lift-panel') || content.inert) return
+    const target = document.activeElement?.dataset.floor
+    floors(direct)
+    if (target) content.querySelector('[data-floor="'+target+'"]')?.focus()
+  })
   function floors(shortcut = true) {
+    direct = shortcut
     popup('Elegir piso')
     sheet.classList.add('lift-panel')
-    const art = panelArt(p, e.theme, e.scene)
+    const art = panelArt(p, e.theme, e.scene, false, compactLift.matches)
     const { canvas, W, H, cells } = art
-    const branded = e.theme.cabin?.panel === 'brand'
-    sheet.style.setProperty('--lift-close', branded ? e.theme.paper : '#32291f')
+    sheet.style.setProperty('--key-size', 100 * 76 / W + '%')
     const logo = e.theme.liftLogo
     if (logo && !logo.complete)
       logo.addEventListener(
@@ -140,7 +133,7 @@ export function web(e, list, $) {
     content.append(canvas)
     sheet.style.setProperty('--proportion', W / H)
     const active = p.floors.find((f) =>
-      [f.hall, f.landing].includes(e.scene.id),
+      [f.hall, f.landing, f.access].includes(e.scene.id),
     )
     sheet.setAttribute(
       'aria-label',
@@ -166,6 +159,7 @@ export function web(e, list, $) {
       push.dataset.floor = f.hall
       push.style.left = (x / W) * 100 + '%'
       push.style.top = (y / H) * 100 + '%'
+      push.textContent = f.code
       if (f === active) {
         push.setAttribute('aria-current', 'true')
         push.disabled = true
@@ -205,23 +199,6 @@ export function web(e, list, $) {
     if (!e.xr) floors(false)
   })
   $('floors').onclick = () => floors(true)
-  $('paths').onclick = () => {
-    popup('Desde ' + e.scene.name)
-    sheet.classList.add('paths-panel')
-    for (const a of e.actions()) {
-      const b = button('', a.run)
-      if (a.kind !== 'lift') anticipate(b, a.to)
-      b.innerHTML = icon(
-        a.kind === 'lift' ? glyph.lift : a.door ? glyph.door : glyph.arrow,
-      )
-      el('span', b, a.name)
-      el('span', b, '→')
-    }
-    if (m.pins.has(e.scene.id))
-      button('Ver ambientes principales', () => e.openPlan())
-    if (e.scene.tour === p.base && m.isLift && !m.floors.has(e.scene.id))
-      button('Elegir piso', () => floors())
-  }
   let observer
   function plan(parent, mapped, mini) {
     const node = el('div', parent)
@@ -320,12 +297,7 @@ export function web(e, list, $) {
       ),
     )
   }
-  $('mini').onclick = $('map').onclick = () => {
-    document.body.classList.remove('folded')
-    sessionStorage.removeItem('rv360:' + p.id + ':folded')
-    $('collapse').hidden = false
-    e.openPlan()
-  }
+  $('mini').onclick = () => { if (!e.busy) e.openPlan() }
   $('compare').onclick = () => {
     if(!e.scene?.design)return e.swap()
     popup('Acabados')
@@ -361,7 +333,6 @@ export function web(e, list, $) {
     )
     $('return').onclick = () => target && e.go(target)
     $('title').textContent = entry ? 'Ingreso' : s.name
-    $('collapse').hidden = !map || document.body.classList.contains('folded')
     $('mini').title = map?.name || ''
     $('section').textContent = t.name + (p.preview ? '  ·  Simulación 3D' : '')
     $('compare').hidden = !s.alternate
@@ -370,7 +341,9 @@ export function web(e, list, $) {
     $('compare').title=s.design?'Elegir acabado':'Ver '+labels[e.nextVariant()]
     $('compare').innerHTML=icon(glyph.compare)+'<strong>'+labels[e.variant]+'</strong>'+icon('M6 9l6 6 6-6')
     $('floors').hidden = !m.isLift || s.tour !== p.base
-    $('map').hidden = $('mini').hidden = !map
+    $('mini').hidden = !map
+    $('mini').setAttribute('aria-label', map ? 'Ampliar plano · '+map.name+' · '+s.name : 'Ampliar plano')
+    document.querySelector('nav').hidden = $('compare').hidden && $('return').hidden && $('floors').hidden
     $('mini').replaceChildren()
     if (map) {
       el(
@@ -391,7 +364,7 @@ export function web(e, list, $) {
     else if(e.variant===2) url.searchParams.set('version','amoblado-2')
     else url.searchParams.delete('version')
     url.hash = s.slug || s.id
-    
+
     history.replaceState(null,'',url)
     if(parent!==window)parent.postMessage({ivLocation:url.pathname+url.search+url.hash},location.origin)
     spots.replaceChildren()
@@ -432,8 +405,6 @@ export function web(e, list, $) {
         text.className = 'dest'
         b.removeAttribute('title')
       }
-      if (a.kind === 'plate')
-        b.style.width = Math.max(78, a.door.span * 480) + 'px'
       return { b, dir: vector(a.at) }
     })
   }
@@ -454,7 +425,6 @@ export function web(e, list, $) {
       $('compare').removeAttribute('aria-busy')
       if (e.scene) {
         sync()
-        $('paths').disabled = false
       }
       stage.dataset.ready = String(!!e.scene)
       spots.hidden = false
@@ -466,15 +436,15 @@ export function web(e, list, $) {
     const mini = $('mini')
     const menu = document.querySelector('nav').getBoundingClientRect()
     const label = $('place').getBoundingClientRect()
-    const top = $('tools').getBoundingClientRect().bottom + 32
+    const top = $('tools').getBoundingClientRect().bottom + 38
     limits = {
       top,
       bottom: Math.max(
         top,
-        Math.min(menu.top, label.height ? label.top : menu.top) - 32,
+        Math.min(menu.height ? menu.top : innerHeight, label.height ? label.top : innerHeight) - 38,
       ),
       mini:
-        mini.hidden || document.body.classList.contains('folded')
+        mini.hidden
           ? null
           : mini.getBoundingClientRect(),
     }
@@ -506,10 +476,11 @@ export function web(e, list, $) {
         e.busy || v.z > 1 || v.z < 0 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1
       if (!b.hidden) {
         const w = b.classList.contains('plate')
-          ? 52
+          ? Math.round(Math.min(88, Math.max(68, innerWidth * 0.0625))) + 3
           : b.classList.contains('lift')
             ? 64
             : 29
+        const halfHeight = b.classList.contains('plate') ? 39 : 28
         const x = T.MathUtils.clamp(
           ((1 + v.x) * innerWidth) / 2,
           w,
@@ -518,25 +489,25 @@ export function web(e, list, $) {
         const base = T.MathUtils.clamp(((1 - v.y) * innerHeight) / 2, low, high)
         let y = base
         for (let i = 0; i < markers.length * 2 + 4; i++) {
-          const proposal = base + Math.ceil(i / 2) * 58 * (i % 2 ? -1 : 1)
+          const proposal = base + Math.ceil(i / 2) * (halfHeight + 30) * (i % 2 ? -1 : 1)
           if (proposal < low || proposal > high) continue
           if (
             miniBox?.width &&
             x + w > miniBox.left - 6 &&
-            proposal < miniBox.bottom + 34
+            proposal < miniBox.bottom + halfHeight + 4
           )
             continue
           if (
             !placed.some(
               (v) =>
-                Math.abs(v.x - x) < v.w + w && Math.abs(v.y - proposal) < 57,
+                Math.abs(v.x - x) < v.w + w && Math.abs(v.y - proposal) < v.h + halfHeight,
             )
           ) {
             y = proposal
             break
           }
         }
-        placed.push({ x, y, w })
+        placed.push({ x, y, w, h: halfHeight })
         b.style.left = x + 'px'
         b.style.top = y + 'px'
         b.style.setProperty(
@@ -559,8 +530,9 @@ export function web(e, list, $) {
     lastInput = undefined
   }
   events.addEventListener('busy', flush)
+  const canLook = () => !e.busy || !!e.previewScene
   e.easeInput = (time) => {
-    if (e.busy || e.xr) {
+    if (!canLook() || e.xr) {
       flush()
       return
     }
@@ -577,7 +549,7 @@ export function web(e, list, $) {
   }
   let drag
   stage.onpointerdown = (ev) => {
-    if (e.busy || ev.target.closest('button')) return
+    if (!canLook() || ev.target.closest('button')) return
     stage.setPointerCapture(ev.pointerId)
     drag = ev
   }
@@ -602,7 +574,7 @@ export function web(e, list, $) {
     stage.onpointercancel =
     stage.onlostpointercapture =
       () => {
-        if (drag && !e.busy) aim(dx, dy)
+        if (drag && canLook()) aim(dx, dy)
         flush()
         drag = null
       }
@@ -656,9 +628,7 @@ export function web(e, list, $) {
   document.addEventListener('fullscreenchange', resize)
   window.visualViewport?.addEventListener('resize', resize)
   window.addEventListener('hashchange', () => {
-    if (!e.busy && m.scenes.get(location.hash.slice(1))?.tour === e.scene.tour)
+    if (e.scene && !e.busy && m.scenes.get(location.hash.slice(1))?.tour === e.scene.tour)
       e.go(location.hash.slice(1), 'map')
   })
 }
-
-

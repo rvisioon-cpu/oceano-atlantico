@@ -53,6 +53,7 @@ export function engine(model, theme, canvas, audioButton, notice) {
     notice,
     softness,
     busy: false,
+    previewScene: null,
     empty: false,
     variant:0,
     nextVariant:()=>e.variant===2?1:e.variant===1?0:e.scene?.design?2:1,
@@ -86,7 +87,7 @@ export function engine(model, theme, canvas, audioButton, notice) {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2.5))
     renderer.setSize(innerWidth, innerHeight, false)
     camera.aspect = innerWidth / innerHeight
-    const v = e.scene?.verticalFov
+    const v = (e.scene || e.previewScene)?.verticalFov
     const fov = e.fitDoors
       ? 128
       : v
@@ -261,11 +262,12 @@ export function engine(model, theme, canvas, audioButton, notice) {
     }
 
     const timeout = setTimeout(() => {
-      if (!e.xr && !lift) notice('Preparando vista…')
+      if (!e.xr && !lift && !e.previewScene) notice('Preparando vista…')
     }, 550)
     let quick, pending = true
     const clearPreview = () => {
       pending = false
+      e.previewScene = null
       if (quick) dispose(quick)
       document.body.classList.remove('iv-preview')
     }
@@ -277,8 +279,14 @@ export function engine(model, theme, canvas, audioButton, notice) {
         room.rotation.y = rad(s.view[0])
         e.pitch = s.view[1]
         room.add(group)
+        e.previewScene = s
+        resize()
+        fade.showPreview()
+        notice('')
         document.body.classList.add('iv-preview')
-        performance.mark('iv-preview')
+        requestAnimationFrame(() => {
+          if (pending) performance.mark('iv-preview')
+        })
       }).catch(()=>{})
     }
     let next
@@ -307,8 +315,10 @@ export function engine(model, theme, canvas, audioButton, notice) {
       room.add(next)
       e.cube = next
       if (!old) {
-        room.rotation.y = rad(s.view[0])
-        e.pitch = s.view[1]
+        if (!quick) {
+          room.rotation.y = rad(s.view[0])
+          e.pitch = s.view[1]
+        }
       } else if (mode === 'map' && s.mapView && !e.xr) {
         room.rotation.y += rad(norm(s.mapView[0] - heading()))
         e.pitch = s.mapView[1]
@@ -359,6 +369,12 @@ export function engine(model, theme, canvas, audioButton, notice) {
         emit('ready')
         media.hint(s, variant, from)
         resolve(true)
+      }
+      if (quick) {
+        // La misma escena ya está visible. Conservar la orientación al cambiar la textura.
+        mount()
+        finish()
+        return
       }
       if (lift) {
         Object.assign(e.travel, { mount, finish })
