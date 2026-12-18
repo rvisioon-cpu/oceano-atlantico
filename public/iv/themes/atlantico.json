@@ -1,0 +1,19 @@
+{
+  "brand": "Océano Atlántico",
+  "symbol": "OA",
+  "font": "Montserrat, Arial, sans-serif",
+  "fontFile": "marca.woff2",
+  "logo": "logo.png",
+  "shape": "soft",
+  "accent": "#a3e2ee",
+  "ink": "#062d43",
+  "panel": "#082e43",
+  "paper": "#f6fbfc",
+  "metal": "#a3bbc4",
+  "wood": "#936445",
+  "cabin": {
+    "finish": "steel",
+    "panel": "brand",
+    "logo": "ola.png"
+  }
+}

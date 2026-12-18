@@ -34,6 +34,8 @@ interface TourItem {
   isActive: boolean;
   order: number;
   createdAt: string | null;
+  version?: string | null;
+  updatedAt?: string | null;
   unitIdentifier: string | null;
   floorName: string | null;
 }
@@ -442,6 +444,7 @@ export default function ToursDashboard({ initialTours, units, media, currentUser
 
                   <div className="text-[11px] font-mono text-gray-400 truncate w-full mt-2 flex items-center gap-1">
                     <ExternalLink className="w-3 h-3 shrink-0" />
+                    {tour.version && <p className="text-xs text-slate-600">Immersive Visioon {tour.version} · {tour.updatedAt && new Date(tour.updatedAt).toLocaleString('es-PE',{timeZone:'America/Lima'})}</p>}
                     <a href={tour.targetUrl} target="_blank" rel="noreferrer" className="hover:text-brand-orange underline truncate">
                       {tour.targetUrl}
                     </a>
@@ -626,13 +629,13 @@ export default function ToursDashboard({ initialTours, units, media, currentUser
                 <input
                   type="url"
                   required
-                  placeholder="https://kuula.co/share/..."
+                  placeholder="https://oceanoatlantico.rmpromotorainmobiliaria.com/recorridos/101"
                   value={targetUrl}
                   onChange={(e) => setTargetUrl(e.target.value)}
                   className="input input-bordered w-full text-sm font-mono"
                 />
                 <span className="label-text-alt text-gray-500 text-[10px] leading-tight mt-1">
-                  Pega el enlace directo de Kuula, Matterport u otra plataforma.
+                  Pega el enlace de Immersive Visioon u otra plataforma.
                 </span>
               </div>
 

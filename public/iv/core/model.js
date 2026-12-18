@@ -1,0 +1,388 @@
+export const VERSION = '0.6.0-preview.1'
+export const norm = (y) => (((y % 360) + 540) % 360) - 180
+const validId = (s) => typeof s === 'string' && /^[\w-]+$/.test(s)
+const name = (s) => typeof s === 'string' && s.trim().length > 0
+function check(ok, msg) {
+  if (!ok) throw Error('Configuración inválida · ' + msg)
+}
+function index(list, key = 'id') {
+  const map = new Map()
+  for (const item of list) {
+    const id = item[key]
+    check(validId(id) && !map.has(id), key + ' ' + id)
+    map.set(id, item)
+  }
+  return map
+}
+const angle = (a) =>
+  Array.isArray(a) &&
+  a.length === 2 &&
+  a.every(Number.isFinite) &&
+  Math.abs(a[0]) <= 180 &&
+  Math.abs(a[1]) <= 90
+const path = (s) =>
+  name(s) && !s.includes('..') && !/^[/\\]/.test(s) && !/[\\:%?#]/.test(s)
+export function theme(t) {
+  check(name(t.brand) && name(t.symbol) && name(t.font), 'marca')
+  for (const k of ['accent', 'ink', 'panel', 'paper', 'metal', 'wood'])
+    check(/^#[0-9a-f]{6}$/i.test(t[k]), k)
+  check(
+    t.logo === undefined || /^[a-zA-Z0-9_-]+\.(png|webp)$/.test(t.logo),
+    'logo de marca',
+  )
+  check(
+    t.fontFile === undefined || /^[a-zA-Z0-9_-]+\.woff2$/.test(t.fontFile),
+    'archivo de fuente',
+  )
+  check(
+    t.shape === undefined || ['soft', 'square'].includes(t.shape),
+    'estilo de controles',
+  )
+  if (t.cabin !== undefined) {
+    const c = t.cabin
+    check(
+      c &&
+        typeof c === 'object' &&
+        !Array.isArray(c) &&
+        Object.keys(c).every((k) => ['finish', 'panel', 'logo'].includes(k)),
+      'opciones de cabina',
+    )
+    check(
+      c.finish === undefined || ['timber', 'steel'].includes(c.finish),
+      'acabado de cabina',
+    )
+    check(
+      c.panel === undefined || ['metal', 'brand'].includes(c.panel),
+      'panel de cabina',
+    )
+    check(
+      c.logo === undefined ||
+        (path(c.logo) && /^[a-zA-Z0-9_-]+\.(png|webp)$/.test(c.logo)),
+      'logo de cabina',
+    )
+  }
+  const light = (c) =>
+    c
+      .slice(1)
+      .match(/../g)
+      .reduce((sum, x, i) => {
+        const a = parseInt(x, 16) / 255
+        return (
+          sum +
+          [0.2126, 0.7152, 0.0722][i] *
+            (a <= 0.04045 ? a / 12.92 : ((a + 0.055) / 1.055) ** 2.4)
+        )
+      }, 0.05)
+  for (const [a, b] of [
+    ['accent', 'ink'],
+    ['paper', 'panel'],
+  ])
+    check(light(t[a]) / light(t[b]) >= 4.5, 'contraste ' + a)
+  return t
+}
+export function build(p) {
+  check(
+    p.engine === VERSION &&
+      validId(p.id) &&
+      validId(p.theme) &&
+      typeof p.preview === 'boolean',
+    'versión, identidad o modo',
+  )
+  check(p.prefetch === undefined || typeof p.prefetch === 'boolean', 'precarga')
+  check(
+    p.catalog === undefined || /^[a-zA-Z0-9_-]+\.json$/.test(p.catalog),
+    'catálogo',
+  )
+  check(!p.voice || path(p.voice), 'voz')
+  const scenes = index(p.scenes),
+    tours = index(p.tours),
+    fichas = index(p.tours, 'ficha'),
+    plans = index(p.plans),
+    floors = index(p.floors, 'hall'),
+    pins = new Map()
+  check(tours.has(p.base), 'recorrido base')
+  const names = new Map()
+  for (const s of scenes.values()) {
+    check(
+      s.shared == null ||
+        (typeof s.shared === 'boolean' && !(s.shared && s.alternate)),
+      'vista compartida ' + s.id,
+    )
+    check(s.mapView == null || angle(s.mapView), 'encuadre de plano ' + s.id)
+    if (s.slug != null) {
+      const key = s.tour + '/' + s.slug
+      check(
+        validId(s.slug) &&
+          !names.has(key) &&
+          (!scenes.has(s.slug) || scenes.get(s.slug) === s) &&
+          !plans.has(s.slug),
+        'slug ' + key,
+      )
+      names.set(key, s)
+    }
+  }
+  for (const t of tours.values())
+    check(!t.voice || path(t.voice), 'voz ' + t.id)
+  for (const t of tours.values())
+    check(name(t.name) && scenes.get(t.start)?.tour === t.id, 'inicio ' + t.id)
+  for (const m of plans.values()) {
+    check(
+      name(m.name) &&
+        Number.isFinite(m.width) &&
+        Number.isFinite(m.height) &&
+        m.width > 0 &&
+        m.height > 0 &&
+        tours.has(m.tour) &&
+        Array.isArray(m.pins) &&
+        Array.isArray(m.landmarks) &&
+        m.landmarks.length <= 5 &&
+        new Set(m.landmarks).size === m.landmarks.length &&
+        (m.members === undefined || Array.isArray(m.members)) &&
+        (p.preview || path(m.image)),
+      m.id,
+    )
+    for (const [id, x, y] of m.pins) {
+      check(
+        !pins.has(id) &&
+          scenes.get(id)?.tour === m.tour &&
+          [x, y].every((n) => Number.isFinite(n) && n >= 0 && n <= 100),
+        'pin ' + id,
+      )
+      pins.set(id, m)
+    }
+    for (const id of m.members || []) {
+      check(!pins.has(id) && scenes.get(id)?.tour === m.tour, 'nivel de ' + id)
+      pins.set(id, m)
+    }
+    const selected = [],
+      names = new Set()
+    for (const id of m.landmarks) {
+      const pin = m.pins.find((row) => row[0] === id)
+      check(pin, 'destino sin posición en ' + m.id + ' · ' + id)
+      const label = scenes
+        .get(id)
+        .name.trim()
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+      check(!names.has(label), 'ambiente repetido ' + id)
+      names.add(label)
+      const [, x, y] = pin
+      check(
+        selected.every(
+          ([, px, py]) =>
+            Math.hypot(x - px, ((y - py) * m.height) / m.width) * 4.84 >= 44,
+        ),
+        'destinos demasiado próximos en ' + m.id,
+      )
+      selected.push(pin)
+    }
+  }
+  // El nivel es independiente de tener coordenadas. No adivinar en dúplex.
+  for (const s of scenes.values()) {
+    const levels = p.plans.filter((m) => m.tour === s.tour)
+    if (!pins.has(s.id) && levels.length === 1) pins.set(s.id, levels[0])
+  }
+  const isLift = p.floors.some((f) => f.lift)
+  const stops = new Set()
+  for (const f of p.floors) {
+    check(
+      scenes.get(f.hall)?.tour === p.base &&
+        (!isLift || angle(f.lift)) &&
+        name(f.name) &&
+        name(f.code) &&
+        (f.caption === undefined || name(f.caption)) &&
+        !stops.has(f.code),
+      'piso ' + f.hall,
+    )
+    stops.add(f.code)
+  }
+  check(!isLift || floors.size >= 2, 'faltan paradas')
+  const landings = new Map()
+  for (const f of p.floors) {
+    const id = f.landing ?? f.hall
+    check(
+      !landings.has(id) &&
+        scenes.get(id)?.tour === p.base &&
+        (id === f.hall || (isLift && !floors.has(id))),
+      'rellano ' + id,
+    )
+    landings.set(id, f)
+  }
+  const entries = index(p.doors, 'entry')
+  for (const d of p.doors) {
+    check(
+      (landings.has(d.hall) || floors.has(d.hall) || p.floors.some(f=>f.access===d.hall && scenes.get(d.hall)?.tour===p.base)) &&
+        scenes.has(d.entry) &&
+        scenes.get(d.entry).tour !== p.base &&
+        name(d.plate) &&
+        name(d.name) &&
+        angle(d.out) &&
+        angle(d.inside) &&
+        d.span > 0 &&
+        d.span < 1 &&
+        ['open', 'wood', 'glass'].includes(d.material) &&
+        (d.hinge === undefined || ['left', 'right'].includes(d.hinge)) &&
+        (d.swing === undefined || ['in', 'out'].includes(d.swing)) &&
+        (d.width === undefined ||
+          (Number.isFinite(d.width) && d.width >= 0.7 && d.width <= 1.4)) &&
+        (d.animate === undefined || typeof d.animate === 'boolean'),
+      'puerta ' + d.entry,
+    )
+  }
+  const graphs = [0,1,2].map((variant) => {
+    const empty = variant === 1
+    const graph = new Map()
+    for (const s of scenes.values()) {
+      check(
+        tours.has(s.tour) &&
+          angle(s.view) &&
+          name(s.name) &&
+          (!p.plans.some((m) => m.tour === s.tour) || pins.has(s.id)),
+        s.id,
+      )
+      check(
+        s.verticalFov == null ||
+          (Number.isFinite(s.verticalFov) &&
+            s.verticalFov > 0 &&
+            s.verticalFov < 180),
+        'campo visual ' + s.id,
+      )
+      check(s.axis == null || angle([s.axis, 0]), 'eje ' + s.id)
+      check(!s.sample || validId(s.sample), 'muestra ' + s.id)
+      const m = (variant===2 && s.design) || (empty && s.alternate) || s.media
+      if (m || !p.preview) {
+        check(
+          (path(m?.panorama) && m.width===m.height*2 && Number.isInteger(m.width) && m.width>0) || path(m?.faces) &&
+            m.faces.includes('{face}') &&
+            Number.isInteger(m.side) &&
+            m.side > 0,
+          'caras ' + s.id,
+        )
+        if (m.zone) {
+          const z = p.zones?.[m.zone]
+          check(
+            validId(m.zone) &&
+              m.side === 2600 &&
+              path(z?.path) &&
+              /^[0-9a-z]{216}$/.test(z.codes),
+            'paquetes ' + s.id,
+          )
+        }
+      }
+      const links = ((variant===2 && s.design?.links) || (empty && s.alternate?.links) || s.links).map((l) => ({
+        ...l,
+        kind: l.kind || 'walk',
+      }))
+      check(
+        links.every(
+          (l) =>
+            scenes.get(l.to)?.tour === s.tour &&
+            (l.distance === undefined ||
+              (Number.isFinite(l.distance) &&
+                l.distance >= 0.25 &&
+                l.distance <= 15)) &&
+            (l.marker == null || angle(l.marker)) &&
+            !['plate', 'exit', 'lift', 'direct'].includes(l.kind),
+        ),
+        'paso ' + s.id,
+      )
+      const floor = floors.get(s.id)
+      if (floor?.lift)
+        for (const f of p.floors)
+          if (f !== floor)
+            links.push({ to: f.hall, kind: 'lift', at: floor.lift })
+      for (const d of p.doors) {
+        if (s.id === d.hall)
+          links.push({ to: d.entry, kind: 'plate', at: d.out, door: d })
+        if (s.id === d.entry)
+          links.push({ to: d.hall, kind: 'exit', at: d.inside, door: d })
+      }
+      for (const l of links)
+        check(
+          l.to !== s.id && scenes.has(l.to) && angle(l.at),
+          'enlace ' + s.id + ' → ' + l.to,
+        )
+      graph.set(s.id, index(links, 'to'))
+      check(!s.prefer || graph.get(s.id).has(s.prefer), 'preferencia ' + s.id)
+    }
+    for (const [id, floor] of landings)
+      check(
+        id === floor.hall || graph.get(id).has(floor.hall),
+        'falta conexión con cabina ' + id,
+      )
+    for (const [id, links] of graph)
+      for (const l of links.values()) {
+        const back = graph.get(l.to).get(id),
+          a = scenes.get(id),
+          b = scenes.get(l.to)
+        check(back, 'regreso ' + l.to + ' → ' + id)
+        l.delta = norm(
+          a.axis != null && b.axis != null
+            ? b.axis - a.axis
+            : back.at[0] - l.at[0] + (l.kind === 'lift' ? 0 : 180),
+        )
+      }
+    const seen = new Set([tours.get(p.base).start])
+    for (const id of seen)
+      for (const next of graph.get(id).keys()) seen.add(next)
+    for (const id of scenes.keys()) check(seen.has(id), 'aislada ' + id)
+    return graph
+  })
+  const edges = (id, empty = false) => graphs[+empty].get(id)
+  function shift(from, to, empty) {
+    const seen = new Map([[from, 0]])
+    for (const [id, yaw] of seen) {
+      if (id === to) return yaw
+      for (const l of edges(id, empty).values())
+        if (!seen.has(l.to)) seen.set(l.to, norm(yaw + l.delta))
+    }
+    throw Error('Salto sin conexión')
+  }
+  function landing(id) {
+    const f = landings.get(id) || floors.get(id),
+      doors = p.doors.filter((d) => d.hall === id)
+    const first =
+      doors[0]?.out[0] ?? (f.lift ? f.lift[0] + 180 : scenes.get(id).view[0])
+    return norm(
+      first + (doors.length === 2 ? norm(doors[1].out[0] - first) / 2 : 0),
+    )
+  }
+  function resolve(url) {
+    const q = url.searchParams
+    const route = url.pathname.match(/^\/recorridos\/([\w-]+)\/?$/)
+    if (route) check(tours.has(route[1]), 'recorrido ' + route[1])
+    const t =
+      tours.get(route?.[1]) ||
+      fichas.get(q.get('tourId')) ||
+      tours.get(q.get('tour')) ||
+      tours.get(p.base)
+    const alias=p.aliases?.[url.hash.slice(1)], hash = alias?.[0] || url.hash.slice(1),
+      map = plans.get(hash)
+    const scene =
+      names.get(t.id + '/' + hash) ||
+      scenes.get(scenes.get(hash)?.tour === t.id ? hash : t.start)
+    return {
+      scene,
+      empty:
+        !!(scene.alternate || scene.shared) &&
+        (q.get('version') === 'entregable' || (!q.has('version') && alias?.[1]==='E')),
+      design: q.get('version') === 'amoblado-2' || (!q.has('version') && alias?.[1]==='D2'),
+      plan: map?.tour === t.id ? map : null,
+    }
+  }
+  return {
+    p,
+    scenes,
+    tours,
+    floors,
+    landings,
+    plans,
+    pins,
+    entries,
+    isLift,
+    edges,
+    shift,
+    landing,
+    resolve,
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "rvisioon-360-engine",
+  "version": "0.6.0-preview.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node tests/graph.mjs && node tests/motion.mjs && node tests/cabin.mjs && node tests/doors.mjs && node tests/landmarks.mjs",
+    "validate": "node tools/validate.mjs",
+    "browser": "node tests/browser.mjs",
+    "xr": "node tests/xr.mjs",
+    "reference": "node tests/reference.mjs",
+    "mobile": "node tests/mobile.mjs",
+    "lift": "node tests/lift.mjs",
+    "pilot": "node tests/pilot.mjs",
+    "recovery": "node tests/recovery.mjs",
+    "xr-direct": "node tests/xr-direct.mjs",
+    "layout": "node tests/catalog.mjs && node tests/layout.mjs",
+    "xr-check": "node tests/xr-check.mjs",
+    "hands": "node tests/hands.mjs",
+    "coverage": "node tests/coverage.mjs",
+    "maps": "node tests/maps.mjs",
+    "prediction": "node tests/prediction.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.56.1"
+  }
+}

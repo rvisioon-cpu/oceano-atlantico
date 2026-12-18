@@ -30,6 +30,8 @@ export default async function ToursPage() {
     unitId: t.unitId || "",
     isActive: t.isActive,
     order: t.order,
+    updatedAt: t.updatedAt?.toISOString() || null,
+    version: t.targetUrl.split(/[?&]iv=([^&#]+)/)[1] || null,
     createdAt: t.createdAt ? t.createdAt.toISOString() : null,
     unitIdentifier: t.unitIdentifier || null,
     floorName: t.floorName || null,

@@ -41,7 +41,7 @@ const UseLandscape = () => {
 
     useEffect(() => {
         // Exclude dashboard, login, and ubicacion routes from global overlay
-        if (pathname?.startsWith('/dashboard') || pathname?.startsWith('/login') || pathname?.startsWith('/ubicacion')) {
+        if (pathname?.startsWith('/dashboard') || pathname?.startsWith('/login') || pathname?.startsWith('/ubicacion') || pathname?.startsWith('/recorridos') || pathname?.startsWith('/panorama')) {
             setShowOverlay(false);
             setForcedLandscape(false);
             return;

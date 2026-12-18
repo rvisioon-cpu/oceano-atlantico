@@ -9,12 +9,17 @@
 import { readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 
+import { bundle } from './scripts/iv-release.mjs';
+const release = bundle();
+const handler = readFileSync('scripts/iv-worker.mjs','utf8').replaceAll('export async function','async function');
 const workerPath = join('.open-next', 'assets', '_worker.js');
 const original = readFileSync(workerPath, 'utf-8');
 
 // Add ASSETS-based and R2-based static file serving before the Next.js handler.
 // Cloudflare Pages injects env.ASSETS and env.R2 automatically.
 const patch = `
+const ivResponse = await ivRoute(request, env, ctx, ivRelease);
+if (ivResponse) return ivResponse;
 // Serve static assets via Cloudflare Pages ASSETS and R2 bindings
 const url = new URL(request.url);
 const pathname = url.pathname;
@@ -146,8 +151,8 @@ if (!original.includes(insertBefore)) {
 
 const patched = original.replace(
   insertBefore,
-  `// Patched by patch-worker.mjs\n${patch}`
+  () => `// Patched by patch-worker.mjs\n${patch}`
 );
 
-writeFileSync(workerPath, patched);
+writeFileSync(workerPath, handler+'\nconst ivRelease='+JSON.stringify(release)+';\n'+patched);
 console.log('✅ Worker patched: static assets will be served via env.ASSETS and env.R2 fallback');
