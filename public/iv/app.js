@@ -76,6 +76,15 @@ try {
     if (owner.voice) model.p.voice = owner.voice
     const e = engine(model, t, $('view'), $('audio'), notice)
     e.directory = directory
+    // Un evento por apertura, después de la primera escena renderizada.
+    let opened
+    e.events.addEventListener('ready', () => {
+      const tour = e.scene?.tour
+      if (!tour || opened === tour || url.searchParams.get('qa') === '1' || !globalThis.crypto?.randomUUID) return
+      opened = tour
+      const body = JSON.stringify({ tour, source: url.searchParams.get('ficha') === '1' ? 'unit' : 'catalog', eventId: crypto.randomUUID() })
+      fetch('/api/analytics/tour-open', {method:'POST', headers:{'Content-Type':'application/json'}, body, keepalive:true}).catch(() => {})
+    })
     web(e, list, $)
     xr(e, $)
     if (url.searchParams.get('qa') === '1') window.visit = e
