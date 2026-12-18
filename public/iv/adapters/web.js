@@ -1,5 +1,5 @@
 import { touchPlate } from './touch.js'
-import { identity, signature } from './catalog.js'
+import { identity } from './catalog.js'
 import { destinations } from '../core/plans.js'
 import { panelArt } from '../core/metal.js'
 import * as T from '../vendor/three.js'
@@ -45,7 +45,6 @@ export function web(e, list, $) {
   const name = mark.querySelector('.word')
   if (name) name.id = 'project'
   $('brand').insertAdjacentHTML('beforeend', icon('M6 9l6 6 6-6'))
-  signature($('place'))
   $('hide').innerHTML = icon(glyph.eye)
   $('reveal').innerHTML = icon(glyph.show)
   function clean(on) {

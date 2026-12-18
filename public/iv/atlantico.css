@@ -25,7 +25,6 @@ body,button,dialog,#directory,#directory :is(button,a),#place,#tools,nav{font-fa
 #directory .iv-caption svg{width:36px;height:36px;padding:7px;border:1px solid #fff8;border-radius:50%;background:#082e433b}
 #directory .iv-card:hover .iv-caption svg{background:#d0f5fc;color:#03324a}
 .iv-foot{margin-top:20px;justify-content:flex-end}
-.iv-spaces .iv-credit{color:#36596b}
 #boot{background:#053750}#boot .wordmark{max-height:88px;max-width:50vw}
 #brand,#tools,#place,footer nav,#mini,#sheet{background:rgba(3,36,54,.83);border:1px solid #cbf5ff40;backdrop-filter:blur(18px);box-shadow:0 6px 24px #03142122}
 #tools,#brand,footer nav,#place{border-radius:22px}

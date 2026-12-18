@@ -13,7 +13,6 @@ const icons = {
   list: 'M3 6h2m4 0h12M3 12h2m4 0h12M3 18h2m4 0h12',
   grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   fly: 'M5 19 19 5M6 5h13v13',
-  orbit: 'M4 5l6 15 9-16M2 14C1 9 19 4 22 9S4 20 2 14Z',
 }
 const glyph = (k) =>
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' +
@@ -38,11 +37,6 @@ export function identity(n, theme) {
     el('span', 'monogram', n, theme.symbol).ariaHidden = 'true'
     el('span', 'word', n, theme.brand)
   }
-}
-export function signature(host) {
-  const credit = el('span', 'iv-credit', host)
-  credit.innerHTML =
-    glyph('orbit') + '<span>Immersive Visioon <small>by Rvisioon</small></span>'
 }
 export function catalog(model, theme, list, get) {
   const { p } = model,
@@ -142,10 +136,8 @@ export function catalog(model, theme, list, get) {
     const top = el('div', 'iv-top', section)
     el('h2', '', top, data.title)
     const grid = el('div', 'iv-grid', section)
-    const foot = el('div', 'iv-foot', section)
-    if(page)signature(foot)
+    const foot = !page || p.preview || data.warning ? el('div', 'iv-foot', section) : null
     if (!page) {
-      signature(foot)
       btn(
         foot,
         'iv-back',
